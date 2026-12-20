@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <title>Papricasoft Fanpage Manager - Login Facebook</title>
+  <style>
+    body { font-family: Segoe UI, sans-serif; max-width: 520px; margin: 48px auto; padding: 0 16px; color: #222; }
+    .box { border: 1px solid #ddd; border-radius: 8px; padding: 20px; background: #fafafa; }
+    .ok { color: #0a7a2f; }
+    .err { color: #b00020; }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>Papricasoft Fanpage Manager</h2>
+    <p id="status">Memproses hasil login Facebook...</p>
+  </div>
+  <script>
+    (function () {
+      var statusEl = document.getElementById('status');
+      var hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      var queryParams = new URLSearchParams(window.location.search);
+
+      var errorMsg = queryParams.get('error_description') || queryParams.get('error') ||
+                     hashParams.get('error_description') || hashParams.get('error');
+      var token = hashParams.get('access_token');
+      var expiresIn = hashParams.get('expires_in') || '';
+      var state = hashParams.get('state') || queryParams.get('state') || '';
+
+      // Ambil nomor port lokal dari state (format: port=54321&n=...)
+      var stateParams = new URLSearchParams(state);
+      var port = parseInt(stateParams.get('port') || '0', 10);
+      var nonce = stateParams.get('n') || '';
+
+      if (errorMsg) {
+        statusEl.className = 'err';
+        statusEl.textContent = 'Login dibatalkan atau gagal: ' + errorMsg;
+        if (port >= 1024 && port <= 65535) {
+          window.location.replace('http://127.0.0.1:' + port + '/callback?error=' +
+            encodeURIComponent(errorMsg) + '&n=' + encodeURIComponent(nonce));
+        }
+        return;
+      }
+
+      if (token && port >= 1024 && port <= 65535) {
+        statusEl.className = 'ok';
+        statusEl.textContent = 'Login berhasil! Mengirim token ke aplikasi Papricasoft...';
+        var target = 'http://127.0.0.1:' + port + '/callback' +
+          '?access_token=' + encodeURIComponent(token) +
+          '&expires_in=' + encodeURIComponent(expiresIn) +
+          '&n=' + encodeURIComponent(nonce);
+        window.location.replace(target);
+      } else if (token) {
+        statusEl.className = 'ok';
+        statusEl.textContent = 'Login berhasil, tetapi port aplikasi tidak ditemukan. Silakan tutup halaman ini.';
+      } else {
+        statusEl.className = 'err';
+        statusEl.textContent = 'Tidak ada token login yang diterima dari Facebook.';
+      }
+    })();
+  </script>
+</body>
+</html>
